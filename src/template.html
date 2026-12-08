@@ -1,0 +1,432 @@
+<title>Stack Revision Atlas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: sticky stack switcher on top; per stack a track-by-level matrix chart, then revision cards grouped by level, then the reading list. */
+:root {
+  --bg: #f1f4f3;
+  --surface: #ffffff;
+  --sunk: #e5ebea;
+  --ink: #13202a;
+  --ink-2: #485862;
+  --ink-3: #6f7f89;
+  --line: #d2dadc;
+  --warn-bg: #fff0d2;
+  --warn-ink: #6f4300;
+  --ok: #1c7a4b;
+  --code-bg: #edf1f2;
+  --focus: #1a5fd0;
+  --js: #e3bf00;
+  --react: #149eca;
+  --next: #6e63e6;
+  --node: #4f9a3f;
+  --nest: #e0234e;
+  --python: #3776ab;
+  --sql: #d9781f;
+  --mongo: #12a36b;
+  --r1: 8%; --r2: 17%; --r3: 28%; --r4: 42%;
+  --tech: var(--js);
+  --font-display: "Space Grotesk", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e161b; --surface: #17222b; --sunk: #0a1115; --ink: #e7eef1; --ink-2: #aab8c1; --ink-3: #81919b;
+    --line: #2b3a45; --warn-bg: #3a2c0c; --warn-ink: #ffd58a; --ok: #5fd39a; --code-bg: #0f191f; --focus: #7fb0ff;
+    --js: #f2d024; --react: #3cc4ee; --next: #8f86ff; --node: #6dbb5a; --nest: #ff4d74; --python: #5a9bd5; --sql: #f39a3d; --mongo: #1fd18b;
+    --r1: 9%; --r2: 17%; --r3: 26%; --r4: 37%;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e161b; --surface: #17222b; --sunk: #0a1115; --ink: #e7eef1; --ink-2: #aab8c1; --ink-3: #81919b;
+  --line: #2b3a45; --warn-bg: #3a2c0c; --warn-ink: #ffd58a; --ok: #5fd39a; --code-bg: #0f191f; --focus: #7fb0ff;
+  --js: #f2d024; --react: #3cc4ee; --next: #8f86ff; --node: #6dbb5a; --nest: #ff4d74; --python: #5a9bd5; --sql: #f39a3d; --mongo: #1fd18b;
+  --r1: 9%; --r2: 17%; --r3: 26%; --r4: 37%;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.55 var(--font-body); -webkit-text-size-adjust: 100%; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 84rem; margin-inline: auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+button { font: inherit; color: inherit; }
+code { font-family: var(--font-mono); font-size: .88em; background: var(--code-bg); padding: .05em .3em; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: inherit; text-underline-offset: 2px; }
+
+/* Sticky switcher */
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: var(--bg); border-bottom: 1px solid var(--line); }
+.bar-in { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; padding-block: .7rem .5rem; }
+.brand { display: flex; flex-direction: column; min-width: 0; margin-right: auto; }
+.brand-name { font: 700 1.15rem/1.2 var(--font-display); letter-spacing: -.01em; }
+.brand-sub { font-size: .78rem; color: var(--ink-3); }
+.search { flex: 1 1 18rem; max-width: 30rem; min-width: 0; }
+.search input { width: 100%; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .5rem .75rem; }
+.search input::placeholder { color: var(--ink-3); }
+.tabs { display: flex; gap: .25rem; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: none; display: flex; align-items: center; gap: .45rem; background: none; border: 0; border-bottom: 3px solid transparent; padding: .5rem .7rem .45rem; cursor: pointer; font: 500 .92rem/1.2 var(--font-display); color: var(--ink-2); }
+.tab:hover { color: var(--ink); }
+.tab .dot { width: .6rem; height: .6rem; border-radius: 50%; background: var(--tech); }
+.tab .n { font: 400 .74rem var(--font-mono); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.tab[aria-current="true"] { color: var(--ink); font-weight: 700; border-bottom-color: var(--tech); }
+.tab.none { opacity: .45; }
+
+/* Stack header */
+.main { padding-block: 1.75rem 3rem; display: flex; flex-direction: column; gap: 2.25rem; }
+.tech-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem 3rem; }
+.tech-head > div { flex: 1 1 26rem; min-width: 0; }
+h1 { font: 700 clamp(2rem, 5vw, 3.1rem)/1.05 var(--font-display); letter-spacing: -.025em; margin: 0 0 .5rem; text-wrap: balance; }
+h1 .mark { display: inline-block; width: .5em; height: .5em; border-radius: 50%; background: var(--tech); margin-right: .3em; }
+.blurb { margin: 0; max-width: 65ch; color: var(--ink-2); }
+.facts { display: flex; flex-wrap: wrap; gap: .75rem 2rem; margin: 0; }
+.facts dt { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); }
+.facts dd { margin: 0; font: 600 1rem/1.3 var(--font-display); font-variant-numeric: tabular-nums; }
+.meter { height: 4px; width: 9rem; max-width: 100%; background: var(--sunk); border-radius: 2px; margin-top: .3rem; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--ok); }
+
+h2 { font: 700 1.25rem/1.2 var(--font-display); letter-spacing: -.01em; margin: 0; text-wrap: balance; }
+.sec-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1rem; margin-bottom: .75rem; }
+.sec-head p { margin: 0; color: var(--ink-3); font-size: .85rem; }
+
+/* Matrix chart */
+.chart-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--line); }
+.chart { width: 100%; min-width: 56rem; table-layout: fixed; border-collapse: separate; border-spacing: 1px; }
+.chart th, .chart td { vertical-align: top; text-align: left; padding: .6rem; }
+.chart thead th { font: 600 .9rem/1.25 var(--font-display); }
+.chart thead th small { display: block; font: 400 .74rem/1.35 var(--font-body); color: var(--ink-2); margin-top: .15rem; }
+.chart .corner, .chart tbody th { width: 9.5rem; background: var(--surface); font: 600 .82rem/1.3 var(--font-display); }
+.chart .corner { font: 400 .72rem/1.3 var(--font-body); color: var(--ink-3); text-transform: uppercase; letter-spacing: .08em; vertical-align: bottom; }
+.l1 { background: color-mix(in oklab, var(--tech) var(--r1), var(--surface)); }
+.l2 { background: color-mix(in oklab, var(--tech) var(--r2), var(--surface)); }
+.l3 { background: color-mix(in oklab, var(--tech) var(--r3), var(--surface)); }
+.l4 { background: color-mix(in oklab, var(--tech) var(--r4), var(--surface)); }
+.chips { display: flex; flex-direction: column; gap: .3rem; }
+.chip { display: block; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: .32rem .5rem; font: 500 .79rem/1.3 var(--font-body); cursor: pointer; overflow-wrap: anywhere; }
+.chip:hover { border-color: var(--ink); }
+.chip.done { color: var(--ink-3); }
+.chip.done::before { content: "\2713\00a0"; color: var(--ok); font-weight: 700; }
+.chip.dim { opacity: .3; }
+
+/* Level filter */
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.seg { display: flex; flex-wrap: wrap; gap: .3rem; }
+.seg button { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: .3rem .8rem; cursor: pointer; font-size: .84rem; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.count { color: var(--ink-3); font-size: .84rem; margin-left: auto; font-variant-numeric: tabular-nums; }
+
+/* Revision cards */
+.levels { display: flex; flex-direction: column; gap: 2.25rem; }
+.level-head { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .75rem; margin-bottom: .9rem; }
+.swatch { width: 1.6rem; height: 1.6rem; border-radius: 5px; border: 1px solid var(--line); display: grid; place-items: center; font: 700 .8rem var(--font-display); }
+.level-head small { color: var(--ink-3); font: 400 .85rem var(--font-body); }
+.cards { column-width: 21rem; column-gap: 1rem; }
+.card { break-inside: avoid; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: .9rem 1rem 1rem; margin-bottom: 1rem; scroll-margin-top: 9.5rem; display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
+.card.done { background: var(--sunk); }
+.card.hit { outline: 2px solid var(--tech); outline-offset: 2px; }
+.card-top { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.track { font-size: .68rem; text-transform: uppercase; letter-spacing: .09em; color: var(--ink-3); }
+.rev { display: flex; align-items: center; gap: .35rem; font-size: .78rem; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.rev input { accent-color: var(--ok); margin: 0; width: 1rem; height: 1rem; }
+h3 { font: 600 1.04rem/1.25 var(--font-display); margin: 0; letter-spacing: -.005em; text-wrap: balance; }
+h3:focus { outline: none; }
+.pts { margin: 0; padding-left: 1.05rem; display: flex; flex-direction: column; gap: .32rem; font-size: .9rem; line-height: 1.45; }
+.pts li::marker { color: var(--ink-3); }
+.trap { margin: 0; background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: .45rem .6rem; font-size: .86rem; line-height: 1.45; }
+.trap b { font: 700 .68rem var(--font-body); text-transform: uppercase; letter-spacing: .09em; margin-right: .4rem; }
+.trap code { background: transparent; padding: 0; }
+pre { margin: 0; background: var(--code-bg); border-radius: 6px; padding: .6rem .7rem; overflow-x: auto; font: 400 .76rem/1.5 var(--font-mono); }
+pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+.links { margin: 0; display: flex; flex-wrap: wrap; gap: .25rem .9rem; font-size: .8rem; }
+.links a::after, .res a.t::after { content: "\00a0\2197"; color: var(--ink-3); }
+.empty { background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 1.25rem; color: var(--ink-2); }
+.empty button { background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+
+/* Plain explanation, diagrams, collapsible detail */
+.simple { margin: 0; font-size: .96rem; line-height: 1.5; }
+.dia { margin: 0; display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+.dia figcaption { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); }
+.flow, .stack { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.flow { gap: 1.3rem; }
+.flow li, .stack li, .cols > div { position: relative; border: 1px solid var(--line); border-radius: 8px; padding: .45rem .65rem; background: color-mix(in oklab, var(--tech) var(--r1), var(--surface)); font-size: .86rem; line-height: 1.35; min-width: 0; }
+.flow li b, .stack li b, .cols b { display: block; font-weight: 600; }
+.flow li span, .stack li span { display: block; color: var(--ink-2); font-size: .8rem; }
+.flow li + li::before { content: "\2193"; position: absolute; top: -1.3rem; left: 0; right: 0; height: 1.3rem; line-height: 1.3rem; text-align: center; color: var(--ink-2); font-weight: 700; }
+.loop { margin: 0; font-size: .8rem; line-height: 1.4; color: var(--ink-2); border: 1px dashed var(--line); border-radius: 8px; padding: .4rem .65rem; }
+.loop::before { content: "\21BA\00a0"; font-weight: 700; }
+.stack li { border-radius: 0; margin-top: -1px; }
+.stack li:first-child { border-radius: 8px 8px 0 0; margin-top: 0; }
+.stack li:last-child { border-radius: 0 0 8px 8px; }
+.stack li:nth-child(2) { background: color-mix(in oklab, var(--tech) var(--r2), var(--surface)); }
+.stack li:nth-child(3) { background: color-mix(in oklab, var(--tech) var(--r3), var(--surface)); }
+.stack li:nth-child(n+4) { background: color-mix(in oklab, var(--tech) var(--r4), var(--surface)); }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .5rem; }
+.cols ul { margin: .25rem 0 0; padding-left: 1rem; font-size: .8rem; color: var(--ink-2); display: flex; flex-direction: column; gap: .15rem; }
+.map { margin: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: .84rem; line-height: 1.35; }
+.map > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .6rem; padding: .4rem .65rem; }
+.map > div + div { border-top: 1px solid var(--line); }
+.map dt { color: var(--ink-2); }
+.map dd { margin: 0; font-weight: 600; }
+.map dd::before { content: "\2192\00a0"; color: var(--ink-3); font-weight: 400; }
+.picture { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1rem; display: flex; flex-direction: column; gap: .9rem; }
+.picture p { margin: 0; max-width: 70ch; color: var(--ink-2); }
+.picture .map { max-width: 44rem; }
+@media (min-width: 60rem) {
+  .dia.wide .flow { flex-direction: row; gap: 1.6rem; }
+  .dia.wide .flow li { flex: 1 1 0; }
+  .dia.wide .flow li + li::before { content: "\2192"; top: 0; bottom: 0; left: -1.6rem; right: auto; width: 1.6rem; height: auto; display: grid; place-items: center; }
+}
+.more { border-top: 1px solid var(--line); padding-top: .55rem; }
+.more summary { cursor: pointer; font-size: .82rem; font-weight: 600; color: var(--ink-2); }
+.more > * + * { margin-top: .6rem; }
+.toggle { background: none; border: 1px solid var(--line); border-radius: 999px; padding: .3rem .8rem; cursor: pointer; font-size: .84rem; }
+.toggle:hover { border-color: var(--ink); }
+
+/* Reading list */
+.res-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 1.5rem 2rem; }
+.res h3 { font-size: .74rem; text-transform: uppercase; letter-spacing: .09em; color: var(--ink-3); font-family: var(--font-body); font-weight: 600; padding-bottom: .4rem; border-bottom: 1px solid var(--line); margin-bottom: .6rem; }
+.res ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .55rem; }
+.res li { font-size: .88rem; line-height: 1.4; min-width: 0; }
+.res a.t { font-weight: 600; }
+.res span { display: block; color: var(--ink-2); font-size: .82rem; }
+
+.foot { padding-block: 1.25rem 2.5rem; border-top: 1px solid var(--line); color: var(--ink-3); font-size: .8rem; max-width: 84rem; }
+.foot p { margin: 0 0 .3rem; max-width: 75ch; }
+
+@media (max-width: 40rem) {
+  .brand-sub { display: none; }
+  .bar-in { padding-block: .5rem .3rem; }
+  .search { flex-basis: 100%; max-width: none; }
+  .main { padding-block: 1.25rem 2rem; gap: 1.75rem; }
+  .card { scroll-margin-top: 11rem; }
+  .count { margin-left: 0; flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card { transition: outline-color .3s; }
+}
+</style>
+<!--BODY-->
+<div class="bar">
+  <div class="wrap bar-in">
+    <div class="brand">
+      <span class="brand-name">Stack Revision Atlas</span>
+      <span class="brand-sub">From beginner to expert, in plain words and pictures</span>
+    </div>
+    <label class="search">
+      <span class="vh">Search topics in every section</span>
+      <input id="q" type="search" placeholder="Search every section: hydration, index, GIL" autocomplete="off" spellcheck="false">
+    </label>
+  </div>
+  <div class="wrap"><nav id="tabs" class="tabs" aria-label="Stack"></nav></div>
+</div>
+<main id="main" class="wrap main"></main>
+<footer class="wrap foot">
+  <p>Version lines were checked on 8 December 2026. They move fast, so confirm against each project's release notes before you quote one.</p>
+  <p>Ticks are saved in this browser only.</p>
+</footer>
+<script>
+const ATLAS = [];
+const EXTRA = {};
+const ADD = (id, x) => { EXTRA[id] = x; };
+/*__DATA__*/
+(function () {
+  const LEVELS = [
+    { n: 1, name: "Foundations", who: "Beginner", gist: "Build something that works" },
+    { n: 2, name: "Working fluency", who: "Intermediate", gist: "Ship features on a team" },
+    { n: 3, name: "Advanced", who: "Senior", gist: "Debug and tune anything" },
+    { n: 4, name: "Expert", who: "10+ years", gist: "Design systems, lead decisions" }
+  ];
+  const LS = "stack-atlas-revised";
+  let revised = new Set();
+  try { revised = new Set(JSON.parse(localStorage.getItem(LS) || "[]")); } catch (e) {}
+  const save = () => { try { localStorage.setItem(LS, JSON.stringify([...revised])); } catch (e) {} };
+
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const fmt = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+  const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+  ATLAS.forEach(T => {
+    T.trackName = Object.fromEntries(T.tracks);
+    const order = T.tracks.map(t => t[0]);
+    const X = EXTRA[T.id] || {};
+    if (X.blurb) T.blurb = X.blurb;
+    T.picture = X.picture || T.picture;
+    T.topics.forEach(t => {
+      const x = (X.topics || {})[t.t];
+      if (x) { t.s = x[0]; t.d = x[1]; }
+      t.id = T.id + "--" + slug(t.t);
+      t.hay = [t.t, t.s || "", (t.p || []).join(" "), t.trap || "", t.code || "", T.trackName[t.k]].join(" ").toLowerCase();
+    });
+    T.topics.sort((a, b) => a.l - b.l || order.indexOf(a.k) - order.indexOf(b.k));
+  });
+
+  const state = { tech: ATLAS[0].id, level: 0, q: "", open: false };
+
+  // Diagrams are described as data: flow (steps in order), stack (layers), cols (side by side), map (this -> that).
+  function dia(d, wide) {
+    if (!d) return "";
+    const box = ([a, b]) => `<li><b>${fmt(a)}</b>${b ? `<span>${fmt(b)}</span>` : ""}</li>`;
+    let body = "";
+    if (d.flow) body = `<ol class="flow">${d.flow.map(box).join("")}</ol>${d.loop ? `<p class="loop">${fmt(d.loop)}</p>` : ""}`;
+    else if (d.stack) body = `<ol class="stack">${d.stack.map(box).join("")}</ol>`;
+    else if (d.cols) body = `<div class="cols">${d.cols.map(([h, items]) => `<div><b>${fmt(h)}</b><ul>${items.map(i => `<li>${fmt(i)}</li>`).join("")}</ul></div>`).join("")}</div>`;
+    else if (d.map) body = `<dl class="map">${d.map.map(([a, b]) => `<div><dt>${fmt(a)}</dt><dd>${fmt(b)}</dd></div>`).join("")}</dl>`;
+    return `<figure class="dia${wide ? " wide" : ""}">${d.cap ? `<figcaption>${fmt(d.cap)}</figcaption>` : ""}${body}</figure>`;
+  }
+  const fromHash = () => { const h = location.hash.slice(1); if (ATLAS.some(T => T.id === h)) state.tech = h; };
+  fromHash();
+
+  const $ = id => document.getElementById(id);
+  const cur = () => ATLAS.find(T => T.id === state.tech);
+  const hit = t => !state.q || t.hay.includes(state.q);
+
+  function renderTabs() {
+    $("tabs").innerHTML = ATLAS.map(T => {
+      const n = state.q ? T.topics.filter(hit).length : T.topics.length;
+      return `<button class="tab${state.q && !n ? " none" : ""}" data-tab="${T.id}" style="--tech:var(--${T.hue})"${T.id === state.tech ? ' aria-current="true"' : ""}><span class="dot"></span>${esc(T.name)}<span class="n">${n}</span></button>`;
+    }).join("");
+  }
+
+  function chartHTML(T) {
+    const head = LEVELS.map(L => `<th scope="col" class="l${L.n}">${L.n} · ${L.name}<small>${L.who}. ${L.gist}.</small></th>`).join("");
+    const rows = T.tracks.map(([k, name]) => {
+      const cells = LEVELS.map(L => {
+        const chips = T.topics.filter(t => t.k === k && t.l === L.n).map(t =>
+          `<button class="chip${revised.has(t.id) ? " done" : ""}${hit(t) ? "" : " dim"}" data-jump="${t.id}">${esc(t.t.replace(/`/g, ""))}</button>`).join("");
+        return `<td class="l${L.n}"><div class="chips">${chips}</div></td>`;
+      }).join("");
+      return `<tr><th scope="row">${esc(name)}</th>${cells}</tr>`;
+    }).join("");
+    return `<table class="chart"><thead><tr><th class="corner">Subject</th>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  function cardHTML(T, t) {
+    const done = revised.has(t.id);
+    return `<article class="card${done ? " done" : ""}" id="${t.id}">
+      <div class="card-top"><span class="track">${esc(T.trackName[t.k])}</span>
+        <label class="rev"><input type="checkbox" id="rev-${t.id}" data-rev="${t.id}"${done ? " checked" : ""}>Revised</label></div>
+      <h3 tabindex="-1">${fmt(t.t)}</h3>
+      ${t.s ? `<p class="simple">${fmt(t.s)}</p>` : ""}
+      ${dia(t.d)}
+      <details class="more"${state.open || state.q ? " open" : ""}><summary>Key points to remember (${t.p.length})</summary>
+      <ul class="pts">${t.p.map(p => `<li>${fmt(p)}</li>`).join("")}</ul>
+      ${t.trap ? `<p class="trap"><b>Watch out</b>${fmt(t.trap)}</p>` : ""}
+      ${t.code ? `<pre><code>${esc(t.code.trim())}</code></pre>` : ""}
+      </details>
+      ${t.r ? `<p class="links">${t.r.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join("")}</p>` : ""}
+    </article>`;
+  }
+
+  function levelsHTML(T) {
+    const shown = T.topics.filter(t => (!state.level || t.l === state.level) && hit(t));
+    if (!shown.length) {
+      const others = ATLAS.filter(O => O.id !== T.id && O.topics.some(hit));
+      return { n: 0, html: `<div class="empty">Nothing in ${esc(T.name)} matches${state.q ? ` “${esc(state.q)}”` : ""}${state.level ? " at this level" : ""}.${others.length ? " Matches in: " + others.map(O => `<button data-tab="${O.id}">${esc(O.name)}</button>`).join(", ") + "." : ""}</div>` };
+    }
+    const html = LEVELS.filter(L => shown.some(t => t.l === L.n)).map(L =>
+      `<section aria-labelledby="lv-${L.n}"><div class="level-head"><span class="swatch l${L.n}">${L.n}</span><h2 id="lv-${L.n}">${L.name}</h2><small>${L.who}. ${L.gist}.</small></div>
+       <div class="cards">${shown.filter(t => t.l === L.n).map(t => cardHTML(T, t)).join("")}</div></section>`).join("");
+    return { n: shown.length, html };
+  }
+
+  function progressHTML(T) {
+    const d = T.topics.filter(t => revised.has(t.id)).length;
+    return `${d} / ${T.topics.length}<div class="meter"><i style="width:${Math.round(100 * d / T.topics.length)}%"></i></div>`;
+  }
+
+  function renderBody() {
+    const T = cur(), lv = levelsHTML(T);
+    $("chart").innerHTML = chartHTML(T);
+    $("seg").innerHTML = [{ n: 0, name: "All levels" }, ...LEVELS].map(L =>
+      `<button data-level="${L.n}" aria-pressed="${state.level === L.n}">${L.n ? L.n + " · " : ""}${L.name}</button>`).join("");
+    $("count").textContent = `${lv.n} of ${T.topics.length} topics shown`;
+    $("openall").textContent = state.open ? "Close all key points" : "Open all key points";
+    $("levels").innerHTML = lv.html;
+  }
+
+  function render() {
+    const T = cur();
+    renderTabs();
+    const main = $("main");
+    main.style.setProperty("--tech", `var(--${T.hue})`);
+    main.innerHTML = `
+      <header class="tech-head">
+        <div><h1><span class="mark"></span>${esc(T.name)}</h1><p class="blurb">${fmt(T.blurb)}</p></div>
+        <dl class="facts">
+          <div><dt>Version covered</dt><dd>${esc(T.asOf)}</dd></div>
+          <div><dt>Topics</dt><dd>${T.topics.length}</dd></div>
+          <div><dt>Revised</dt><dd id="prog">${progressHTML(T)}</dd></div>
+        </dl>
+      </header>
+      ${T.picture ? `<section aria-labelledby="pic-h">
+        <div class="sec-head"><h2 id="pic-h">${esc(T.picture.title)}</h2></div>
+        <div class="picture">${dia(T.picture.d, true)}<p>${fmt(T.picture.say)}</p></div>
+      </section>` : ""}
+      <section aria-labelledby="chart-h">
+        <div class="sec-head"><h2 id="chart-h">${esc(T.name)} topic chart</h2><p>Each row is a subject. Each column is a level, easiest on the left. Click a box to read about it.</p></div>
+        <div class="chart-scroll" id="chart" tabindex="0" role="region" aria-label="${esc(T.name)} topic chart"></div>
+      </section>
+      <section aria-labelledby="notes-h">
+        <div class="sec-head"><h2 id="notes-h">Revision notes</h2><p>Every card starts with a plain explanation. Open the key points when you want the detail.</p></div>
+        <div class="controls"><div class="seg" id="seg" role="group" aria-label="Level"></div><button class="toggle" id="openall" data-open="1"></button><span class="count" id="count"></span></div>
+      </section>
+      <div class="levels" id="levels"></div>
+      <section class="res" aria-labelledby="res-h">
+        <div class="sec-head"><h2 id="res-h">${esc(T.name)} reading list</h2><p>${T.resources.reduce((n, g) => n + g[1].length, 0)} links, grouped by what they are good for.</p></div>
+        <div class="res-grid">${T.resources.map(([g, items]) => `<div><h3>${esc(g)}</h3><ul>${items.map(([l, u, note]) =>
+          `<li><a class="t" href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>${note ? `<span>${fmt(note)}</span>` : ""}</li>`).join("")}</ul></div>`).join("")}</div>
+      </section>`;
+    renderBody();
+  }
+
+  function setTech(id) {
+    state.tech = id; state.level = 0;
+    try { history.replaceState(null, "", "#" + id); } catch (e) { location.hash = id; }
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function jump(id) {
+    const t = cur().topics.find(x => x.id === id);
+    if (!t) return;
+    if ((state.level && t.l !== state.level) || !hit(t)) {
+      state.level = 0;
+      if (!hit(t)) { state.q = ""; $("q").value = ""; renderTabs(); }
+      renderBody();
+    }
+    const el = $(id);
+    if (!el) return;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    el.classList.add("hit");
+    el.querySelector("h3").focus({ preventScroll: true });
+    setTimeout(() => el.classList.remove("hit"), 1800);
+  }
+
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-tab],[data-jump],[data-level],[data-open]");
+    if (!b) return;
+    if (b.dataset.open) { state.open = !state.open; renderBody(); }
+    else if (b.dataset.tab) setTech(b.dataset.tab);
+    else if (b.dataset.jump) jump(b.dataset.jump);
+    else { state.level = +b.dataset.level; renderBody(); }
+  });
+  document.addEventListener("change", e => {
+    const id = e.target.dataset && e.target.dataset.rev;
+    if (!id) return;
+    e.target.checked ? revised.add(id) : revised.delete(id);
+    save();
+    e.target.closest(".card").classList.toggle("done", e.target.checked);
+    const chip = document.querySelector(`[data-jump="${id}"]`);
+    if (chip) chip.classList.toggle("done", e.target.checked);
+    $("prog").innerHTML = progressHTML(cur());
+  });
+  $("q").addEventListener("input", e => { state.q = e.target.value.trim().toLowerCase(); renderTabs(); renderBody(); });
+  addEventListener("hashchange", () => { const was = state.tech; fromHash(); if (state.tech !== was) { state.level = 0; render(); } });
+
+  render();
+})();
+</script>
